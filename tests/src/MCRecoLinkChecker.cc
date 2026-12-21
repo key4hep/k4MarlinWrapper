@@ -18,6 +18,8 @@
  */
 #include "MCRecoLinkChecker.h"
 
+#include <ranges>
+
 DECLARE_COMPONENT(MCRecoLinkChecker)
 
 MCRecoLinkChecker::MCRecoLinkChecker(const std::string& name, ISvcLocator* pSL) : Gaudi::Algorithm(name, pSL) {
@@ -37,8 +39,7 @@ StatusCode MCRecoLinkChecker::execute(const EventContext&) const {
     return StatusCode::FAILURE;
   }
 
-  for (size_t i = 0; i < mcColl->size(); ++i) {
-    const auto mc = (*mcColl)[i];
+  for (const auto [i, mc] : std::views::enumerate(*mcColl)) {
     const auto reco = (*recoColl)[i];
     const auto relation = (*relationColl)[i];
 

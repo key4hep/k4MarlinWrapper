@@ -399,9 +399,7 @@ StatusCode EDM4hep2LcioTool::convertCollections(lcio::LCEventImpl* lcio_event) {
       }
       m_idToName = std::move(idToNameOpt.value());
     }
-    for (auto&& [origName, newName] : collNameMapping) {
-      m_collsToConvert.emplace_back(std::move(origName), std::move(newName));
-    }
+    m_collsToConvert.append_range(collNameMapping);
   }
 
   CollectionPairMappings collection_pairs{};
@@ -414,7 +412,7 @@ StatusCode EDM4hep2LcioTool::convertCollections(lcio::LCEventImpl* lcio_event) {
     debug() << "Converting collection " << edm4hepName << " (storing it as " << lcioName << ")" << endmsg;
     if (!EDM4hep2LCIOConv::collectionExist(lcioName, lcio_event)) {
       const auto coll = getEDM4hepCollection(edm4hepName);
-      if (coll->getTypeName().find("LinkCollection") != std::string_view::npos) {
+      if (coll->getTypeName().contains("LinkCollection")) {
         debug() << edm4hepName << " is a link collection, converting it later" << endmsg;
         linkCollections.emplace_back(lcioName, coll);
         continue;

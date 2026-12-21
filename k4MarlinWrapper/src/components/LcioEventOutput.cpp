@@ -22,6 +22,8 @@
 #include "k4MarlinWrapper/LCEventWrapper.h"
 #include "k4MarlinWrapper/LcioEventOutput.h"
 
+#include <algorithm>
+#include <bitset>
 #include <string>
 #include <vector>
 
@@ -59,52 +61,29 @@ StatusCode LcioEventOutput::initialize() {
 // Go over all collections and drop based on input parameters
 ////////////////////////////////////////////
 void LcioEventOutput::dropCollections(lcio::LCEventImpl* event, std::vector<lcio::LCCollectionVec*>& subsets) const {
-  const std::vector<std::string>* evt_coll_names = event->getCollectionNames();
-
-  bool th_drop, ch_drop = false;
-
   // Check if there are TrackerHits or CaloHits
-  for (const auto& coll_type : m_drop_coll_types) {
-    if (coll_type == lcio::LCIO::TRACKERHIT) {
-      th_drop = true;
-    } else if (coll_type == lcio::LCIO::CALORIMETERHIT) {
-      ch_drop = true;
-    }
-  }
+  const bool th_drop = std::ranges::contains(m_drop_coll_types.value(), lcio::LCIO::TRACKERHIT);
+  const bool ch_drop = std::ranges::contains(m_drop_coll_types.value(), lcio::LCIO::CALORIMETERHIT);
 
-  for (const auto& evt_coll_name : *evt_coll_names) {
+  for (const auto& evt_coll_name : *event->getCollectionNames()) {
     auto* evt_coll = dynamic_cast<lcio::LCCollectionVec*>(event->getCollection(evt_coll_name));
-    auto evt_coll_type = evt_coll->getTypeName();
+    const auto& evt_coll_type = evt_coll->getTypeName();
 
-    // Drop types
-    for (const auto& drop_type : m_drop_coll_types) {
-      if (drop_type == evt_coll_type) {
-        evt_coll->setTransient(true);
-      }
-    }
-
-    // Drop names
-    for (const auto& drop_name : m_drop_coll_names) {
-      if (drop_name == evt_coll_name) {
-        evt_coll->setTransient(true);
-      }
+    // Drop types and names
+    if (std::ranges::contains(m_drop_coll_types.value(), evt_coll_type) ||
+        std::ranges::contains(m_drop_coll_names.value(), evt_coll_name)) {
+      evt_coll->setTransient(true);
     }
 
     // Keep names
-    for (const auto& keep_name : m_keep_coll_names) {
-      if (keep_name == evt_coll_name) {
-        evt_coll->setTransient(false);
-      }
+    if (std::ranges::contains(m_keep_coll_names.value(), evt_coll_name)) {
+      evt_coll->setTransient(false);
     }
 
     // Un-set subsets
-    for (const auto& subset_coll : m_full_subset_colls) {
-      if (subset_coll == evt_coll_name) {
-        if (evt_coll->isSubset()) {
-          evt_coll->setSubset(false);
-          subsets.push_back(evt_coll);
-        }
-      }
+    if (std::ranges::contains(m_full_subset_colls.value(), evt_coll_name) && evt_coll->isSubset()) {
+      evt_coll->setSubset(false);
+      subsets.push_back(evt_coll);
     }
 
     // don't store hit pointers if hits are dropped

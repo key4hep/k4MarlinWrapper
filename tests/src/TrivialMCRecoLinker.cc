@@ -24,6 +24,7 @@
 
 #include "k4FWCore/Transformer.h"
 
+#include <ranges>
 #include <string>
 
 struct TrivialMCRecoLinker final
@@ -39,8 +40,7 @@ struct TrivialMCRecoLinker final
              const edm4hep::ReconstructedParticleCollection& recoParticles) const final {
     auto links = edm4hep::RecoMCParticleLinkCollection{};
 
-    for (size_t i = 0; i < mcParticles.size(); ++i) {
-      const auto mc = mcParticles[i];
+    for (const auto [i, mc] : std::views::enumerate(mcParticles)) {
       const auto reco = recoParticles[i];
 
       auto link = links.create();
