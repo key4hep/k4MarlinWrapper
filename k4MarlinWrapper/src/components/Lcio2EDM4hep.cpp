@@ -32,6 +32,7 @@
 
 #include "GaudiKernel/AnyDataWrapper.h"
 
+#include <algorithm>
 #include <memory>
 
 DECLARE_COMPONENT(Lcio2EDM4hepTool);
@@ -64,7 +65,7 @@ StatusCode Lcio2EDM4hepTool::finalize() {
 bool Lcio2EDM4hepTool::collectionExist(const std::string& collection_name) {
   std::optional<std::map<uint32_t, std::string>> dummy = std::nullopt;
   const auto collections = getAvailableCollectionsFromStore(this, dummy, true);
-  if (std::find(collections.begin(), collections.end(), collection_name) != collections.end()) {
+  if (std::ranges::contains(collections, collection_name)) {
     debug() << "Collection named " << collection_name << " already registered, skipping conversion." << endmsg;
     return true;
   }

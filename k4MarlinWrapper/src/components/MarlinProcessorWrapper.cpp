@@ -23,7 +23,9 @@
 #include "k4MarlinWrapper/util/k4MarlinWrapperUtil.h"
 
 #include <map>
+#include <ranges>
 #include <string>
+#include <string_view>
 #include <vector>
 
 DECLARE_COMPONENT(MarlinProcessorWrapper)
@@ -89,12 +91,9 @@ StatusCode MarlinProcessorWrapper::loadProcessorLibraries() const {
     warning() << "MARLIN_DLL not set, not loading any processors " << endmsg;
   } else {
     info() << "Found marlin_dll " << marlin_dll << endmsg;
-    const std::string marlin_dll_str(marlin_dll);
-    std::regex re{":+"};
-    std::vector<std::string> libraries = k4MW::util::split(marlin_dll_str, re);
-    if (libraries.back().empty())
-      libraries.pop_back();
-    for (const auto& library : libraries) {
+    for (const auto& library : std::string_view(marlin_dll) | std::views::split(':') |
+                                   std::views::filter([](const auto& lib) { return !lib.empty(); }) |
+                                   std::ranges::to<std::vector<std::string>>()) {
       info() << "Loading library " << library << endmsg;
       auto ret = gSystem->Load(library.c_str());
       if (ret < 0) {
@@ -119,11 +118,10 @@ std::shared_ptr<marlin::StringParameters> MarlinProcessorWrapper::parseParameter
       verbosity = paramValues[0];
     }
 
-    for (auto& value : paramValues) {
+    for (const auto& value : paramValues) {
       // split to keep track of case where constants replacing merges various
       // params into one string
-      auto split_parameter = k4MW::util::split(value);
-      parameterValues.insert(parameterValues.end(), split_parameter.begin(), split_parameter.end());
+      parameterValues.append_range(k4MW::util::split(value));
     }
 
     parameters_ptr->add(paramName, parameterValues);

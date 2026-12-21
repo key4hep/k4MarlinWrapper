@@ -66,9 +66,7 @@ std::vector<std::string> getAvailableCollectionsFromStore(const AlgTool* thisCla
       if (!wrapper) {
         throw std::runtime_error("Could not cast object to Frame");
       }
-      for (const auto& name : wrapper->getData().getAvailableCollections()) {
-        collectionNames.push_back(name);
-      }
+      collectionNames.append_range(wrapper->getData().getAvailableCollections());
     }
     DataObject* p;
     sc = thisClass->evtSvc()->retrieveObject("/Event" + pReg->name(), p);
