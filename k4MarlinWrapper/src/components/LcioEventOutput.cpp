@@ -61,7 +61,8 @@ StatusCode LcioEventOutput::initialize() {
 void LcioEventOutput::dropCollections(lcio::LCEventImpl* event, std::vector<lcio::LCCollectionVec*>& subsets) const {
   const std::vector<std::string>* evt_coll_names = event->getCollectionNames();
 
-  bool th_drop, ch_drop = false;
+  bool th_drop = false;
+  bool ch_drop = false;
 
   // Check if there are TrackerHits or CaloHits
   for (const auto& coll_type : m_drop_coll_types) {
